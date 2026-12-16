@@ -9,6 +9,7 @@ const connectToDatabase = require('./models/db');
 
 const giftRoutes = require('./routes/giftRoutes');
 const searchRoutes = require('./routes/searchRoutes');
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 const port = 3060;
@@ -34,6 +35,9 @@ app.use('/api/gifts', giftRoutes);
 
 // Search API routes
 app.use('/api/gifts/search', searchRoutes);
+
+// Authentication API routes
+app.use('/api/auth', authRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
