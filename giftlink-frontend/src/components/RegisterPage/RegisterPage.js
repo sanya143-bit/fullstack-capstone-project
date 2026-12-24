@@ -1,14 +1,48 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './RegisterPage.css';
+import { urlConfig } from '../../config';
 
 function RegisterPage() {
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+
+    const navigate = useNavigate();
 
     const handleRegister = async () => {
-        console.log("Register invoked");
+        setError('');
+
+        try {
+            const response = await fetch(
+                `${urlConfig.backendUrl}/api/auth/register`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        firstName,
+                        lastName,
+                        email,
+                        password
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                sessionStorage.setItem('auth-token', data.token);
+                navigate('/app');
+            } else {
+                setError(data.message || 'Registration failed');
+            }
+        } catch (err) {
+            setError('Unable to register. Please try again.');
+        }
     };
 
     return (
@@ -60,6 +94,11 @@ function RegisterPage() {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                             />
+                            {error && (
+                                <div className="text-danger mt-2">
+                                    {error}
+                                </div>
+                            )}
                         </div>
 
                         <div className="mb-4">

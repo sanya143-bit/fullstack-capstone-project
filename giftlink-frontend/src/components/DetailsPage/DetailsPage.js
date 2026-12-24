@@ -6,66 +6,98 @@ import './DetailsPage.css';
 function DetailsPage() {
     const navigate = useNavigate();
     const { productId } = useParams();
+
     const [gift, setGift] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [newComment, setNewComment] = useState('');
+    const [comments, setComments] = useState([]);
+    const [submitting, setSubmitting] = useState(false);
+    const [commentError, setCommentError] = useState('');
+
+    const fetchGift = async () => {
+        try {
+            const response = await fetch(
+                `${urlConfig.backendUrl}/api/gifts/${productId}`
+            );
+
+            if (!response.ok) {
+                throw new Error('Could not fetch gift details');
+            }
+
+            const data = await response.json();
+            setGift(data);
+            setComments(data.comments || []);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const authenticationToken = sessionStorage.getItem('auth-token');
+        const token = sessionStorage.getItem('auth-token');
 
-        if (!authenticationToken) {
+        if (!token) {
             navigate('/app/login');
             return;
         }
 
-        const fetchGift = async () => {
-            try {
-                const response = await fetch(`${urlConfig.backendUrl}/api/gifts/${productId}`);
-
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-
-                const data = await response.json();
-                setGift(data);
-            } catch (error) {
-                setError(error.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchGift();
         window.scrollTo(0, 0);
-
     }, [productId, navigate]);
 
     const handleBackClick = () => {
         navigate(-1);
     };
 
-    const comments = [
-        {
-            author: "John Doe",
-            comment: "I would like this!"
-        },
-        {
-            author: "Jane Smith",
-            comment: "Just DMed you."
-        },
-        {
-            author: "Alice Johnson",
-            comment: "I will take it if it's still available."
-        },
-        {
-            author: "Mike Brown",
-            comment: "This is a good one!"
-        },
-        {
-            author: "Sarah Wilson",
-            comment: "My family can use one. DM me if it is still available. Thank you!"
+    const handleSubmitComment = async (e) => {
+        e.preventDefault();
+
+        if (!newComment.trim()) {
+            setCommentError('Please write a comment first.');
+            return;
         }
-    ];
+
+        const token = sessionStorage.getItem('auth-token');
+
+        if (!token) {
+            navigate('/app/login');
+            return;
+        }
+
+        setSubmitting(true);
+        setCommentError('');
+
+        try {
+            const response = await fetch(
+                `${urlConfig.backendUrl}/api/gifts/${productId}/comments`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        comment: newComment
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Could not submit comment');
+            }
+
+            setNewComment('');
+            await fetchGift();
+        } catch (err) {
+            setCommentError(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     if (loading) return <div>Loading...</div>;
     if (error) return <div>Error: {error}</div>;
@@ -108,16 +140,48 @@ function DetailsPage() {
             <div className="comments-section mt-4">
                 <h3 className="mb-3">Comments</h3>
 
-                {comments.map((comment, index) => (
-                    <div key={index} className="card mb-3">
-                        <div className="card-body">
-                            <p className="comment-author">
-                                <strong>{comment.author}:</strong>
-                            </p>
-                            <p className="comment-text">{comment.comment}</p>
+                {comments.length === 0 ? (
+                    <p>No comments yet. Be the first to comment!</p>
+                ) : (
+                    comments.map((comment, index) => (
+                        <div key={index} className="card mb-3">
+                            <div className="card-body">
+                                <p className="comment-author">
+                                    <strong>{comment.author}:</strong>
+                                </p>
+                                <p className="comment-text">{comment.comment}</p>
+                            </div>
                         </div>
+                    ))
+                )}
+
+                <form onSubmit={handleSubmitComment}>
+                    <div className="mb-3">
+                        <label className="form-label">
+                            Write Your Comment
+                        </label>
+
+                        <textarea
+                            className="form-control"
+                            rows="4"
+                            value={newComment}
+                            onChange={(e) => setNewComment(e.target.value)}
+                            placeholder="Write your comment here..."
+                        />
                     </div>
-                ))}
+
+                    {commentError && (
+                        <p className="text-danger">{commentError}</p>
+                    )}
+
+                    <button
+                        type="submit"
+                        className="btn btn-success"
+                        disabled={submitting}
+                    >
+                        {submitting ? 'Submitting...' : 'Submit Comment'}
+                    </button>
+                </form>
             </div>
         </div>
     );

@@ -1,12 +1,44 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './LoginPage.css';
+import { urlConfig } from '../../config';
 
 function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+
+    const navigate = useNavigate();
 
     const handleLogin = async () => {
-        console.log("Inside handleLogin");
+        setError('');
+
+        try {
+            const response = await fetch(
+                `${urlConfig.backendUrl}/api/auth/login`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email,
+                        password
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                sessionStorage.setItem('auth-token', data.token);
+                navigate('/app');
+            } else {
+                setError(data.message || 'Login failed');
+            }
+        } catch (err) {
+            setError('Unable to login. Please try again.');
+        }
     };
 
     return (
@@ -24,7 +56,7 @@ function LoginPage() {
                             </label>
                             <input
                                 id="email"
-                                type="text"
+                                type="email"
                                 className="form-control"
                                 placeholder="Enter your email"
                                 value={email}
@@ -45,6 +77,12 @@ function LoginPage() {
                                 onChange={(e) => setPassword(e.target.value)}
                             />
                         </div>
+
+                        {error && (
+                            <div className="text-danger mb-3">
+                                {error}
+                            </div>
+                        )}
 
                         <button
                             className="btn btn-primary w-100 mb-3"
