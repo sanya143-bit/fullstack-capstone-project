@@ -1,4 +1,5 @@
 const express = require('express');
+const { ObjectId } = require('mongodb');
 const router = express.Router();
 const connectToDatabase = require('../models/db');
 const bcryptjs = require('bcryptjs');
@@ -108,6 +109,67 @@ router.post('/login', async (req, res) => {
     } catch (e) {
         logger.error(e);
         return res.status(500).send('Internal server error');
+    }
+});
+
+
+// Update user profile
+router.put('/update', async (req, res) => {
+    try {
+        const authHeader = req.headers.authorization;
+
+        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            return res.status(401).json({ message: 'Authorization token required' });
+        }
+
+        const token = authHeader.split(' ')[1];
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const userId = decoded.user?.id || decoded.userId;
+
+        if (!userId || !ObjectId.isValid(userId)) {
+            return res.status(401).json({ message: 'Invalid user token' });
+        }
+
+        const db = await connectToDatabase();
+        const collection = db.collection('users');
+
+        const updates = {};
+
+        if (typeof req.body.name === 'string' && req.body.name.trim()) {
+            updates.firstName = req.body.name.trim();
+        }
+
+        if (typeof req.body.email === 'string' && req.body.email.trim()) {
+            updates.email = req.body.email.trim();
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ message: 'No profile details provided' });
+        }
+
+        await collection.updateOne(
+            { _id: new ObjectId(userId) },
+            { $set: updates }
+        );
+
+        const updatedUser = await collection.findOne(
+            { _id: new ObjectId(userId) },
+            { projection: { password: 0 } }
+        );
+
+        if (!updatedUser) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        return res.json({
+            message: 'Profile updated successfully',
+            name: updatedUser.firstName || '',
+            email: updatedUser.email || ''
+        });
+
+    } catch (error) {
+        logger.error(error);
+        return res.status(401).json({ message: 'Invalid or expired token' });
     }
 });
 

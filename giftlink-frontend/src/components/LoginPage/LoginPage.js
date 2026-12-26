@@ -31,7 +31,9 @@ function LoginPage() {
             const data = await response.json();
 
             if (response.ok) {
-                sessionStorage.setItem('auth-token', data.token);
+                sessionStorage.setItem('auth-token', data.authtoken || data.token);
+                sessionStorage.setItem('name', data.userName || '');
+                sessionStorage.setItem('email', data.userEmail || email);
                 navigate('/app');
             } else {
                 setError(data.message || 'Login failed');
