@@ -68,7 +68,8 @@ const handleSubmit = async (e) => {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${authtoken}`
+        "Authorization": `Bearer ${authtoken}`,
+        "Email": email
       },
       body: JSON.stringify(payload)
     });
@@ -78,6 +79,7 @@ const handleSubmit = async (e) => {
       const data = await response.json();
       sessionStorage.setItem("name", data.name || payload.name);
       sessionStorage.setItem("email", data.email || email);
+      setUserName(updatedDetails.name);
       setUserDetails(updatedDetails);
       setEditMode(false);
       // Display success message to the user
