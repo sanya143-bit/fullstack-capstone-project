@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { urlConfig } from '../../config';
 import './DetailsPage.css';
@@ -15,7 +15,7 @@ function DetailsPage() {
     const [submitting, setSubmitting] = useState(false);
     const [commentError, setCommentError] = useState('');
 
-    const fetchGift = async () => {
+    const fetchGift = useCallback(async () => {
         try {
             const response = await fetch(
                 `${urlConfig.backendUrl}/api/gifts/${productId}`
@@ -33,7 +33,7 @@ function DetailsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [productId]);
 
     useEffect(() => {
         const token = sessionStorage.getItem('auth-token');
@@ -45,7 +45,7 @@ function DetailsPage() {
 
         fetchGift();
         window.scrollTo(0, 0);
-    }, [productId, navigate]);
+    }, [productId, navigate, fetchGift]);
 
     const handleBackClick = () => {
         navigate(-1);
