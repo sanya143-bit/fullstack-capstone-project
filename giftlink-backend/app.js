@@ -34,7 +34,7 @@ app.use(pinoHttp({ logger: pinoLogger }));
 app.use('/api/gifts', giftRoutes);
 
 // Search API routes
-app.use('/api/gifts/search', searchRoutes);
+app.use('/api/search', searchRoutes);
 
 // Authentication API routes
 app.use('/api/auth', authRoutes);
